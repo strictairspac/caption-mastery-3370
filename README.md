@@ -18,8 +18,14 @@ python3 -m app --actor demo-viewer --role viewer search examples/dirty-query.jso
 python3 -m app operate examples/operation.json --key sample-operation
 python3 -m app --actor demo-viewer --role viewer search examples/after-query.json
 python3 -m app deltas --limit 4
+python3 -m app --role viewer weekly-summary examples/weekly-summary.json
+python3 -m app --role viewer weekly-roster examples/weekly-roster.json
 python3 -m unittest
 ```
+
+当周票据合成分的口径、批次回读和性能指标见 [当周合成分](docs/weekly.md)。
+回放 6000 张票据、32 路并发的基准用 `python3 -m tests.bench_weekly` 自检
+（p95 ≤ 250ms、峰值内存 ≤ 256MiB）。
 
 正常样例首条结果为 `CP-SPOT-1`。异常样例命令报告结构化输入错误。
 可在已配置 pytest 的测试环境中运行 `pytest -q`。
@@ -28,6 +34,7 @@ python3 -m unittest
 
 - 09:30 以促读练习标签申请一组在 20 分钟内完成的短片。
 - 09:35 从说话者轮次短片续练，同课重复校读只保留一份计分证据。
+- 09:40 辅导员把当周校读票据按每张独立复核、等权平均合成掌握分，86 分以下不入选。
 - 10:10 辅导员核对当班切片、课程修订和实际抽检错项。
 - 10:20 第二份合格碰轨练习生效，开放同场景的阅读速度练习。
 - 15:10 辅导员撤销错绑切片的校读票据，课程入口马上恢复到前置练习。
@@ -71,7 +78,10 @@ app/                  Python 应用入口、命令和 HTTP 服务
     engine.py       在线检索、推荐或答案选择
     workflow.py     业务变更校验及生成记录变更
     mastery.py       查询和写入共用的业务规则
+    weekly.py        当周票据等权合成分、批次回读与选拔（纯函数）
+  weekly_service.py  按发布代次缓存票据索引的当周合成查询服务
 tests/               unittest 业务规则、并发、发布与端到端测试
+  bench_weekly.py    6000 张票据、32 路并发的性能与内存自检
 examples/            正常查询、异常查询和上线操作 JSON
 docs/                HTTP 合约和发布运行说明
 Dockerfile           固定到 Python 3.11.2 的基础镜像

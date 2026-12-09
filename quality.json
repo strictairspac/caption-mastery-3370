@@ -1,6 +1,23 @@
 {
   "modules": [
     {
+      "name": "当周票据合成分与选拔",
+      "paths": [
+        "app/domain/weekly.py",
+        "app/weekly_service.py"
+      ],
+      "tests": [
+        "tests/test_weekly.py::WeeklyScoreTests::test_each_ticket_is_scored_independently_then_averaged_equally",
+        "tests/test_weekly.py::WeeklyScoreTests::test_equal_weight_blocks_the_item_pooled_admission_flip",
+        "tests/test_weekly.py::WeeklyScoreTests::test_split_invariance_holds_when_pieces_have_equal_accuracy",
+        "tests/test_weekly.py::BatchReconcileTests::test_same_batch_split_into_several_tickets_still_tallies",
+        "tests/test_weekly.py::RosterTests::test_cutoff_excludes_scores_below_86",
+        "tests/test_weekly_service.py::WeeklyServiceTests::test_withdrawn_ticket_leaves_route_immediately_in_new_generation",
+        "tests/test_weekly_service.py::WeeklyServiceTests::test_idempotent_retry_does_not_double_count",
+        "tests/test_weekly_service.py::WeeklyServiceTests::test_concurrent_roster_reads_share_one_generation"
+      ]
+    },
+    {
       "name": "终端与 HTTP 接入",
       "paths": [
         "app/__main__.py",
@@ -156,6 +173,18 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "按项数合并或只认长票据会让准入结论随拆票方式变化",
+      "test": "tests/test_weekly.py::WeeklyScoreTests.test_equal_weight_blocks_the_item_pooled_admission_flip"
+    },
+    {
+      "risk": "批次回读项数、错项或票据张数与实拆不一致",
+      "test": "tests/test_weekly.py::BatchReconcileTests.test_mismatched_item_count_is_rejected"
+    },
+    {
+      "risk": "撤票或重试后路线仍读到旧票据或重复计分",
+      "test": "tests/test_weekly_service.py::WeeklyServiceTests.test_idempotent_retry_does_not_double_count"
     }
   ]
 }

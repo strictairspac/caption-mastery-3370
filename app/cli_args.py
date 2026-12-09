@@ -28,6 +28,13 @@ def parser():
         edit.add_argument("--key", required=True, help="Retry key, unique per actor")
     responses = commands.add_parser("feedback", help="Record feedback on a visible result")
     responses.add_argument("input")
+    for name, help_text in (
+        ("weekly-reconcile", "核对批次回读项数、错项与票据张数"),
+        ("weekly-summary", "合成一名学员当周技能掌握分"),
+        ("weekly-roster", "按当周掌握分和分数线定人选"),
+    ):
+        weekly = commands.add_parser(name, help=help_text)
+        weekly.add_argument("input")
     metrics = commands.add_parser("measurements", help="Read indicators for a released version")
     metrics.add_argument("generation", type=int)
     changes = commands.add_parser("deltas", help="Page through staged change metadata")

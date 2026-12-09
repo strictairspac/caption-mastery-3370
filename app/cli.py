@@ -58,6 +58,12 @@ def command_handler(args, service, actor):
         return service.preview(actor, body)
     if command == "feedback":
         return service.add_feedback(actor, body)
+    if command == "weekly-reconcile":
+        return service.reconcile_tickets(actor, body)
+    if command == "weekly-summary":
+        return service.weekly_summary(actor, body)
+    if command == "weekly-roster":
+        return service.weekly_roster(actor, body)
     return service.edit(actor, command, body, args.key)
 
 

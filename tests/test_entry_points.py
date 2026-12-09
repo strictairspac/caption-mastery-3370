@@ -73,6 +73,52 @@ class HttpTests(CatalogCase):
         status, _, _ = self.request("GET", "/v1/audit?after=1&after=2", PUBLISH_TOKEN)
         self.assertEqual(status, 400)
 
+    def test_weekly_endpoints_require_auth_and_return_generation(self):
+        status, _, _ = self.request("POST", "/v1/weekly/roster", None, {"week": 1})
+        self.assertEqual(status, 401)
+        # viewer 可只读访问当周接口。
+        status, _, body = self.request("POST", "/v1/weekly/roster", VIEW_TOKEN, {"week": 1})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["generation"], self.generation)
+        self.assertEqual(body["cutoff"], 86)
+        status, _, _ = self.request("POST", "/v1/weekly/summary", VIEW_TOKEN, {"week": 1})
+        self.assertEqual(status, 400)  # 缺少 learner
+        status, _, _ = self.request("POST", "/v1/weekly/reconcile", VIEW_TOKEN, {"batches": []})
+        self.assertEqual(status, 400)
+
+    def test_weekly_summary_routes_through_published_generation(self):
+        from tests.test_weekly_service import ticket_event
+        events = [ticket_event("T-6", "乙", "B1", 7, 6, 2),
+                  ticket_event("T-94", "乙", "B2", 7, 94, 8)]
+        gen = self.generation
+        self.request("POST", "/v1/ingest", PUBLISH_TOKEN, {"events": events},
+                     {"Idempotency-Key": "http-ingest-weekly"})
+        # 未发布：viewer 仍读旧代次，查不到当周票据。
+        status, _, _ = self.request("POST", "/v1/weekly/summary", VIEW_TOKEN,
+                                    {"learner": "乙", "week": 7})
+        self.assertEqual(status, 400)
+        with self.catalog.store.transaction() as db:
+            from app.releases import active
+            from app.policies import get
+            policy = get(db, active(db)["revision"])
+        staged = self.request("POST", "/v1/stage", PUBLISH_TOKEN,
+                              {"policy": {**policy, "http": True}},
+                              {"Idempotency-Key": "http-stage-weekly"})[2]
+        released = self.request("POST", "/v1/publish", PUBLISH_TOKEN,
+                                {"revision": staged["revision"], "expected_generation": gen},
+                                {"Idempotency-Key": "http-publish-weekly"})[2]
+        status, _, summary = self.request("POST", "/v1/weekly/summary", VIEW_TOKEN,
+                                          {"learner": "乙", "week": 7})
+        self.assertEqual(status, 200)
+        self.assertEqual(summary["generation"], released["generation"])
+        self.assertEqual(summary["weekly_score"], 79)
+        # 批次回读核对一致。
+        reconcile = {"batches": [{"id": "B1", "checks": 6, "errors": 2, "tickets": 1},
+                                 {"id": "B2", "checks": 94, "errors": 8, "tickets": 1}]}
+        status, _, report = self.request("POST", "/v1/weekly/reconcile", VIEW_TOKEN, reconcile)
+        self.assertEqual(status, 200)
+        self.assertEqual(len(report["batches"]), 2)
+
 
 class CliTests(CatalogCase):
     def run_cli(self, *args, input_json=None):

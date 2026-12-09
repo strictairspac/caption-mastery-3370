@@ -1,0 +1,4 @@
+{"batches": [
+  {"id": "B1", "checks": 6, "errors": 2, "tickets": 1},
+  {"id": "B2", "checks": 94, "errors": 8, "tickets": 1}
+]}

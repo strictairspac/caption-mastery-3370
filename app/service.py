@@ -1,4 +1,5 @@
 from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import weekly_service
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -13,6 +14,7 @@ class CatalogService:
     def __init__(self, database):
         self.store = Store(database)
         self.store.initialize()
+        self.weekly = weekly_service.WeeklyReader(self.store)
 
     def seed(self):
         with self.store.transaction(write=True) as db:
@@ -75,6 +77,21 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def reconcile_tickets(self, actor, payload):
+        actor.require("search")
+        with self.store.transaction() as db:
+            return self.weekly.reconcile(db, payload)
+
+    def weekly_summary(self, actor, payload):
+        actor.require("search")
+        with self.store.transaction() as db:
+            return self.weekly.summary(db, payload)
+
+    def weekly_roster(self, actor, payload):
+        actor.require("search")
+        with self.store.transaction() as db:
+            return self.weekly.roster(db, payload)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else
